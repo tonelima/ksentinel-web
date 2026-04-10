@@ -47,6 +47,7 @@ const schema = z.object({
   description: z.string().optional(),
   alertEmail: z.string().email('E-mail invalido').optional().or(z.literal('')),
   alertWebhookUrl: z.string().url('URL invalida').optional().or(z.literal('')),
+  notificationDelayMinutes: z.number().min(0).max(1440),
   requestHeaders: z.string().optional(),
   requestBody: z.string().optional(),
   credUsername: z.string().optional(),
@@ -179,6 +180,7 @@ export default function ApiFormPage() {
       timeoutSeconds: 10,
       enabled: true,
       authType: 'NONE',
+      notificationDelayMinutes: 0,
       validationRules: [],
     },
   })
@@ -209,6 +211,7 @@ export default function ApiFormPage() {
         description: existing.description ?? '',
         alertEmail: existing.alertEmail ?? '',
         alertWebhookUrl: existing.alertWebhookUrl ?? '',
+        notificationDelayMinutes: existing.notificationDelayMinutes ?? 0,
         credUsername: credential?.username ?? '',
         credPassword: '',
         credToken: '',
@@ -317,6 +320,7 @@ export default function ApiFormPage() {
       description: values.description,
       alertEmail: values.alertEmail || undefined,
       alertWebhookUrl: values.alertWebhookUrl || undefined,
+      notificationDelayMinutes: values.notificationDelayMinutes,
       requestHeaders: isPing ? undefined : values.requestHeaders,
       requestBody: isPing ? undefined : values.requestBody,
       validationRules: isPing ? undefined : values.validationRules,
@@ -627,9 +631,16 @@ export default function ApiFormPage() {
 
         <Section title="Alertas">
           <div>
+            <Label>Atraso da notificacao (minutos)</Label>
+            <Input type="number" min={0} max={1440} {...register('notificationDelayMinutes', { valueAsNumber: true })} />
+            <FieldError message={errors.notificationDelayMinutes?.message} />
+            <p className="text-xs text-slate-500 mt-1">Use 0 para notificar assim que o servico cair.</p>
+          </div>
+          <div>
             <Label>E-mail de alerta</Label>
             <Input type="email" placeholder="ops@empresa.com" {...register('alertEmail')} />
             <FieldError message={errors.alertEmail?.message} />
+            <p className="text-xs text-slate-500 mt-1">Opcional. Os e-mails da empresa tambem recebem notificacoes.</p>
           </div>
           <div>
             <Label>Webhook URL</Label>

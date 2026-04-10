@@ -30,6 +30,13 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [smtpHost, setSmtpHost] = useState('')
+  const [smtpPort, setSmtpPort] = useState('587')
+  const [smtpUsername, setSmtpUsername] = useState('')
+  const [smtpPassword, setSmtpPassword] = useState('')
+  const [smtpFromEmail, setSmtpFromEmail] = useState('')
+  const [smtpAuth, setSmtpAuth] = useState(true)
+  const [smtpStarttls, setSmtpStarttls] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -52,12 +59,31 @@ export default function RegisterPage() {
       return
     }
 
+    const shouldConfigureSmtp = Boolean(smtpHost.trim())
+    const parsedSmtpPort = Number(smtpPort)
+
+    if (shouldConfigureSmtp && (!Number.isInteger(parsedSmtpPort) || parsedSmtpPort < 1 || parsedSmtpPort > 65535)) {
+      setError('Informe uma porta SMTP valida.')
+      return
+    }
+
     setIsSubmitting(true)
     try {
       await register({
         name: name.trim(),
         email: email.trim(),
         password,
+        smtpSettings: shouldConfigureSmtp
+          ? {
+              host: smtpHost.trim(),
+              port: parsedSmtpPort,
+              username: smtpUsername.trim() || undefined,
+              password: smtpPassword || undefined,
+              fromEmail: smtpFromEmail.trim() || undefined,
+              auth: smtpAuth,
+              starttls: smtpStarttls,
+            }
+          : undefined,
       })
 
       navigate('/login', {
@@ -152,6 +178,108 @@ export default function RegisterPage() {
               className="w-full bg-bg-base border border-bg-border rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
               placeholder="Repita a senha"
             />
+          </div>
+
+          <div className="border-t border-bg-border pt-4 space-y-3">
+            <div>
+              <p className="text-xs text-slate-400 uppercase tracking-wider">SMTP para notificacoes</p>
+              <p className="text-xs text-slate-500 mt-1">Opcional. Pode ser preenchido agora para enviar alertas pelo e-mail deste usuario.</p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr,96px] gap-3">
+              <div>
+                <label htmlFor="smtp-host" className="block text-xs text-slate-400 uppercase tracking-wider mb-1.5">
+                  Host SMTP
+                </label>
+                <input
+                  id="smtp-host"
+                  type="text"
+                  value={smtpHost}
+                  onChange={(event) => setSmtpHost(event.target.value)}
+                  className="w-full bg-bg-base border border-bg-border rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                  placeholder="smtp.gmail.com"
+                />
+              </div>
+              <div>
+                <label htmlFor="smtp-port" className="block text-xs text-slate-400 uppercase tracking-wider mb-1.5">
+                  Porta
+                </label>
+                <input
+                  id="smtp-port"
+                  type="number"
+                  min={1}
+                  max={65535}
+                  value={smtpPort}
+                  onChange={(event) => setSmtpPort(event.target.value)}
+                  className="w-full bg-bg-base border border-bg-border rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="smtp-username" className="block text-xs text-slate-400 uppercase tracking-wider mb-1.5">
+                Usuario SMTP
+              </label>
+              <input
+                id="smtp-username"
+                type="text"
+                autoComplete="username"
+                value={smtpUsername}
+                onChange={(event) => setSmtpUsername(event.target.value)}
+                className="w-full bg-bg-base border border-bg-border rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                placeholder="usuario@email.com"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="smtp-password" className="block text-xs text-slate-400 uppercase tracking-wider mb-1.5">
+                Senha SMTP
+              </label>
+              <input
+                id="smtp-password"
+                type="password"
+                autoComplete="new-password"
+                value={smtpPassword}
+                onChange={(event) => setSmtpPassword(event.target.value)}
+                className="w-full bg-bg-base border border-bg-border rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                placeholder="Senha ou app password"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="smtp-from-email" className="block text-xs text-slate-400 uppercase tracking-wider mb-1.5">
+                Remetente
+              </label>
+              <input
+                id="smtp-from-email"
+                type="email"
+                value={smtpFromEmail}
+                onChange={(event) => setSmtpFromEmail(event.target.value)}
+                className="w-full bg-bg-base border border-bg-border rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                placeholder="alertas@empresa.com"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={smtpAuth}
+                  onChange={(event) => setSmtpAuth(event.target.checked)}
+                  className="rounded border-bg-border accent-brand w-4 h-4"
+                />
+                Usar autenticacao
+              </label>
+              <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={smtpStarttls}
+                  onChange={(event) => setSmtpStarttls(event.target.checked)}
+                  className="rounded border-bg-border accent-brand w-4 h-4"
+                />
+                Usar STARTTLS
+              </label>
+            </div>
           </div>
 
           <button

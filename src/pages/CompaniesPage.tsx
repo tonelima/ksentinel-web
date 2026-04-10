@@ -8,12 +8,22 @@ import type { Company } from '@/types'
 type FormState = {
   name: string
   description: string
+  notificationEmailsText: string
 }
 
 const initialFormState: FormState = {
   name: '',
   description: '',
+  notificationEmailsText: '',
 }
+
+const parseNotificationEmails = (value: string) =>
+  value
+    .split(/[\n,;]/)
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+
+const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 
 function getBackendErrorMessage(error: unknown, fallback: string) {
   const responseData = (error as { response?: { data?: unknown } })?.response?.data
@@ -75,6 +85,7 @@ export default function CompaniesPage() {
     setForm({
       name: company.name,
       description: company.description ?? '',
+      notificationEmailsText: company.notificationEmails?.join('\n') ?? '',
     })
   }
 
@@ -84,15 +95,22 @@ export default function CompaniesPage() {
 
     const name = form.name.trim()
     const description = form.description.trim()
+    const notificationEmails = parseNotificationEmails(form.notificationEmailsText)
 
     if (!name) {
       setFeedback('Informe o nome da empresa.')
       return
     }
 
+    if (notificationEmails.some((email) => !isEmail(email))) {
+      setFeedback('Informe apenas e-mails de notificacao validos.')
+      return
+    }
+
     const payload = {
       name,
       description: description || undefined,
+      notificationEmails,
     }
 
     try {
@@ -180,6 +198,23 @@ export default function CompaniesPage() {
               />
             </div>
 
+            <div>
+              <label htmlFor="company-notification-emails" className="block text-xs text-slate-400 font-medium mb-1.5">
+                E-mails de notificacao
+              </label>
+              <textarea
+                id="company-notification-emails"
+                value={form.notificationEmailsText}
+                onChange={(event) => setForm((state) => ({ ...state, notificationEmailsText: event.target.value }))}
+                className={cn(
+                  'w-full min-h-[92px] resize-y bg-bg-base border border-bg-border rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600',
+                  'focus:outline-none focus:border-brand/50 focus:ring-1 focus:ring-brand/20 transition-colors'
+                )}
+                placeholder="ops@empresa.com&#10;dev@empresa.com"
+              />
+              <p className="text-xs text-slate-500 mt-1">Um por linha, separados por virgula ou ponto e virgula.</p>
+            </div>
+
             <button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending}
@@ -234,6 +269,11 @@ export default function CompaniesPage() {
                     <p className="text-sm text-white font-medium truncate">{company.name}</p>
                     <p className="text-xs text-slate-400 break-words">
                       {company.description?.trim() || 'Sem descricao'}
+                    </p>
+                    <p className="text-xs text-slate-500 break-words">
+                      {company.notificationEmails?.length
+                        ? company.notificationEmails.join(', ')
+                        : 'Sem e-mails de notificacao'}
                     </p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">

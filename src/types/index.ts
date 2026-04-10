@@ -7,14 +7,36 @@ export interface Company {
   id: number
   name: string
   description?: string | null
+  notificationEmails?: string[]
   createdAt: string
   updatedAt: string
+}
+
+export interface SmtpSettings {
+  host?: string | null
+  port?: number | null
+  username?: string | null
+  fromEmail?: string | null
+  auth?: boolean | null
+  starttls?: boolean | null
+  configured?: boolean
+}
+
+export interface SmtpSettingsRequest {
+  host?: string
+  port?: number
+  username?: string
+  password?: string
+  fromEmail?: string
+  auth?: boolean
+  starttls?: boolean
 }
 
 export interface User {
   id: number
   name: string
   email: string
+  smtpSettings?: SmtpSettings | null
 }
 
 export interface LoginRequest {
@@ -31,6 +53,7 @@ export interface RegisterRequest {
   name: string
   email: string
   password: string
+  smtpSettings?: SmtpSettingsRequest
 }
 
 export type RegisterResponse = User
@@ -38,6 +61,7 @@ export type RegisterResponse = User
 export interface CompanyRequest {
   name: string
   description?: string
+  notificationEmails?: string[]
 }
 
 export interface ApiCompanyRef {
@@ -98,6 +122,7 @@ export interface ApiConfig {
   authType: AuthType
   alertEmail?: string
   alertWebhookUrl?: string
+  notificationDelayMinutes?: number
   description?: string
   consecutiveFailures: number
   lastCheckedAt?: string
@@ -120,6 +145,7 @@ export interface ApiConfigRequest {
   requestBody?: string
   alertEmail?: string
   alertWebhookUrl?: string
+  notificationDelayMinutes?: number
   description?: string
   credential?: AuthCredentialRequest
   validationRules?: ValidationRule[]
