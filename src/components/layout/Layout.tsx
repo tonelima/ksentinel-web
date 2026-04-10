@@ -1,6 +1,7 @@
 import { Outlet, NavLink, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Radio, Plus, Activity, Building2 } from 'lucide-react'
+import { LayoutDashboard, Radio, Plus, Activity, Building2, LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/hooks/useAuth'
 
 const nav = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -10,6 +11,7 @@ const nav = [
 
 export default function Layout() {
   const location = useLocation()
+  const { user, logout } = useAuth()
 
   return (
     <div className="flex h-screen bg-bg-base overflow-hidden">
@@ -46,8 +48,22 @@ export default function Layout() {
           ))}
         </nav>
 
-        {/* Quick add */}
-        <div className="p-3 border-t border-bg-border">
+        <div className="p-3 border-t border-bg-border space-y-3">
+          <div className="card-raised p-3">
+            <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Usuario</p>
+            <p className="text-sm text-white truncate">{user?.name || user?.email}</p>
+            {user?.name && (
+              <p className="text-xs text-slate-400 truncate">{user.email}</p>
+            )}
+            <button
+              onClick={() => logout()}
+              className="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border border-bg-border text-slate-300 hover:text-white hover:bg-bg-border transition-colors"
+            >
+              <LogOut size={14} />
+              Sair
+            </button>
+          </div>
+
           <NavLink
             to="/apis/new"
             className={cn(

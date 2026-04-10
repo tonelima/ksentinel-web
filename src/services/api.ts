@@ -8,16 +8,78 @@ import type {
   Page,
   Company,
   CompanyRequest,
+  LoginRequest,
+  LoginResponse,
+  RegisterRequest,
+  RegisterResponse,
+  User,
 } from '@/types'
+
+type ApiAuthRuntimeConfig = {
+  getToken: () => string | null
+  onUnauthorized: () => void | Promise<void>
+}
+
+const authRuntime: ApiAuthRuntimeConfig = {
+  getToken: () => null,
+  onUnauthorized: () => {},
+}
+
+export const configureApiAuth = (config: Partial<ApiAuthRuntimeConfig>) => {
+  if (config.getToken) authRuntime.getToken = config.getToken
+  if (config.onUnauthorized) authRuntime.onUnauthorized = config.onUnauthorized
+}
 
 const api = axios.create({
   baseURL: '/api',
   headers: { 'Content-Type': 'application/json' },
-  auth: {
-    username: import.meta.env.VITE_API_USER ?? 'admin',
-    password: import.meta.env.VITE_API_PASS ?? 'admin123',
-  },
 })
+
+api.interceptors.request.use((config) => {
+  const token = authRuntime.getToken()
+
+  if (token) {
+    config.headers = config.headers ?? {}
+    config.headers.Authorization = `Bearer ${token}`
+  } else if (config.headers) {
+    config.headers.Authorization = undefined
+  }
+
+  return config
+})
+
+let handlingUnauthorized = false
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const status = error?.response?.status
+    const requestUrl = String(error?.config?.url ?? '')
+    const isAuthEndpoint = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register')
+
+    if (status === 401 && !isAuthEndpoint && !handlingUnauthorized) {
+      handlingUnauthorized = true
+      try {
+        await authRuntime.onUnauthorized()
+      } finally {
+        handlingUnauthorized = false
+      }
+    }
+
+    return Promise.reject(error)
+  }
+)
+
+export const authApi = {
+  register: (data: RegisterRequest) =>
+    api.post<RegisterResponse>('/auth/register', data).then(r => r.data),
+
+  login: (data: LoginRequest) =>
+    api.post<LoginResponse>('/auth/login', data).then(r => r.data),
+
+  me: () =>
+    api.get<User>('/auth/me').then(r => r.data),
+}
 
 export const configsApi = {
   list: (companyId?: number) =>
